@@ -1,0 +1,1 @@
+{"name": "أسطوانتي — غاز الطبخ", "short_name": "أسطوانتي", "description": "اطلب أسطوانة غاز الطبخ لين باب بيتك في سلطنة عُمان", "start_url": "./", "display": "standalone", "dir": "rtl", "lang": "ar", "background_color": "#FBF4EF", "theme_color": "#D9480F", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]}

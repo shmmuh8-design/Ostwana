@@ -1,0 +1,19 @@
+{
+  "appId": "com.salemaljabri.ostwanati",
+  "appName": "أسطوانتي",
+  "webDir": "www",
+  "backgroundColor": "#fbf4ef",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#fbf4ef"
+  },
+  "android": {
+    "backgroundColor": "#fbf4ef",
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#D9480F"
+    }
+  }
+}

@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#D9480F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أسطوانتي">
+<meta name="description" content="اطلب أسطوانة غاز الطبخ لين باب بيتك في سلطنة عُمان">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>أسطوانتي — غاز الطبخ</title>
+<script>
+// اللغة: المحفوظة، وإلا لغة الجهاز (عربي لو الجهاز عربي، وإلا إنجليزي)
+window.OST_LANG = (function(){ try{ var s = localStorage.getItem('ost-lang'); if(s === 'ar' || s === 'en') return s; }catch(e){} return /^ar/i.test(navigator.language || 'ar') ? 'ar' : 'en'; })();
+if(window.OST_LANG === 'en'){ document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.title = 'Ostwanati — Cooking Gas'; }
+</script>
+<style>
+/* Layout: hero with the tanker, then the order card (area → size → type → place & time), then matching tankers, then "join as a driver" */
+:root{
+  --bg:#fbf4ef; --surface:#ffffff; --fg:#2a1a12; --muted:#76604f; --line:#efdfd3;
+  --brand:#d9480f; --brand-2:#f76707; --brand-fg:#fff8f3; --sun:#ffb02e; --ok:#1f8a4c; --warn:#b5651d;
+  --body:-apple-system,"SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#18110d; --surface:#231914; --fg:#f6ebe3; --muted:#b39c8c; --line:#3a2a20;
+  --brand:#f76707; --brand-2:#ff8a3d; --brand-fg:#fff8f3; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#18110d; --surface:#231914; --fg:#f6ebe3; --muted:#b39c8c; --line:#3a2a20; --brand:#f76707; --brand-2:#ff8a3d; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;
+  padding:0 0 calc(env(safe-area-inset-bottom) + 40px)}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column;gap:16px}
+/* hero */
+.hero{position:relative;margin:0 -16px;padding:calc(env(safe-area-inset-top) + 18px) 16px 0;
+  background:linear-gradient(180deg,#ffe3cc 0%,#fff1e4 55%,#f6e7cf 100%);color:#3a1d0c;overflow:hidden}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero{background:linear-gradient(180deg,#3a1d0e 0%,#2e1a10 55%,#26201a 100%);color:#fbeee4}}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:1.6rem;min-height:56px}
+.brand svg{width:56px;height:56px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+.hero h1{margin:14px 0 4px;font-size:1.75rem;line-height:1.3;font-weight:900}
+.hero p{margin:0;font-size:.95rem;opacity:.85;line-height:1.6}
+.truck{display:block;width:100%;height:auto;margin-top:6px}
+.truck .wheel{transform-box:fill-box;transform-origin:center;animation:spin 2.4s linear infinite}
+.truck .body{animation:bob 1.2s ease-in-out infinite}
+.truck .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick .9s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(-360deg)}}
+@keyframes bob{50%{transform:translateY(-1.5px)}}
+@keyframes flick{to{transform:scaleY(1.18) scaleX(.9)}}
+@media (prefers-reduced-motion: reduce){.truck *{animation:none!important}}
+.cta{position:relative;display:flex;justify-content:center;margin:-8px 0 0;padding-bottom:18px}
+.btn{border:0;border-radius:14px;background:var(--brand);color:var(--brand-fg);font:800 1.05rem var(--body);padding:14px 22px;cursor:pointer;
+  box-shadow:0 8px 18px rgba(217,72,15,.28);display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.wa{background:#1fa855;box-shadow:0 8px 18px rgba(31,168,85,.28)}
+.tools{display:flex;gap:8px;margin-top:6px}
+.langB{border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:.85rem;font-weight:800;background:rgba(255,255,255,.75);color:#d9480f;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--brand);box-shadow:none;border:1.5px solid var(--brand)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.feat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-size:.8rem;color:var(--muted)}
+.feat b{display:block;font-size:1.2rem;margin-bottom:2px}
+/* order card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px}
+.card h2{margin:0 0 4px;font-size:1.2rem}
+.step{margin-top:16px}
+.step>label,.step>.lbl{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.95rem;margin-bottom:8px}
+.num{width:24px;height:24px;border-radius:50%;background:var(--brand);color:var(--brand-fg);display:inline-grid;place-items:center;font-size:.8rem;flex-shrink:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;padding:9px 12px;font:600 .9rem var(--body);cursor:pointer;min-width:0}
+.chip small{display:block;font-weight:400;font-size:.72rem;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--surface));color:var(--brand)}
+.sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sizes .chip{text-align:center;padding:10px 4px}
+.sizes .chip b{display:block;font-size:1.05rem}
+.fld{width:100%;min-width:0;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:1rem var(--body);padding:11px 12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.loc{display:flex;gap:8px;align-items:center}
+.loc .btn{padding:10px 14px;font-size:.92rem;flex-shrink:0}
+.locTxt{font-size:.82rem;color:var(--muted);margin-top:6px;min-height:1.2em}
+.locTxt.ok{color:var(--ok)}
+/* results */
+.drivers{display:flex;flex-direction:column;gap:10px}
+.drv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.drv h3{margin:0;font-size:1rem}
+.drv .meta{font-size:.8rem;color:var(--muted);margin-top:3px;line-height:1.6}
+.price{text-align:center}
+.price b{display:block;font-size:1.35rem;color:var(--brand)}
+.price span{font-size:.72rem;color:var(--muted)}
+.drv .go{grid-column:1 / -1}
+.drv .go .btn{width:100%;justify-content:center;font-size:.98rem;padding:12px}
+.drv .go .alt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.drv .go .alt .btn{font-size:.88rem;padding:9px}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;border-radius:999px;padding:2px 8px;background:#fff1d6;color:#8a5a10;margin-inline-start:6px;vertical-align:middle}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:16px;padding:16px;color:var(--muted);line-height:1.8;font-size:.9rem;text-align:center}
+.note{font-size:.8rem;color:var(--muted);line-height:1.7}
+.demoBar{background:#fff7e6;color:#7a4e0c;border:1px solid #f0d9a8;border-radius:14px;padding:10px 12px;font-size:.84rem;line-height:1.7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .demoBar{background:#2e2615;color:#f3d79c;border-color:#4b3d1f}}
+.join{text-align:center}
+.join p{color:var(--muted);line-height:1.7;margin:6px 0 12px}
+footer{text-align:center;font-size:.78rem;color:var(--muted);line-height:1.8}
+/* driver registration */
+.drvTop{position:absolute;top:calc(env(safe-area-inset-top) + 24px);inset-inline-end:14px;z-index:3;border:0;background:var(--brand);color:var(--brand-fg);box-shadow:0 4px 14px rgba(0,0,0,.18);border-radius:999px;padding:11px 20px;font:800 1.08rem var(--body);cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.reg{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+.reg.show{display:block}
+.reg .wrapR{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+.reg .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.reg .head h2{margin:0;font-size:1.25rem}
+.reg .x{border:0;background:var(--surface);color:var(--fg);width:40px;height:40px;border-radius:50%;font-size:1.2rem;cursor:pointer;flex-shrink:0}
+.reg label.l{display:block;font-weight:800;margin:16px 0 8px}
+.reg .hint{color:var(--muted);font-size:.82rem;line-height:1.6;margin:4px 0 0}
+.govs details{border:1.5px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:6px}
+.govs summary{padding:11px 12px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.govs summary .n{color:var(--brand);font-size:.85rem;font-weight:800}
+.govs .wl{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 12px}
+.ck{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;font-size:.88rem;background:var(--bg);cursor:pointer}
+.ck input{accent-color:var(--brand);width:17px;height:17px;margin:0}
+.ck.all{border-color:var(--brand);font-weight:800}
+.prices{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.prow .fld{padding:9px 12px}
+.prow .fld:disabled{opacity:.45}
+.drv.busy{opacity:.6}
+.drv.busy .btn{background:var(--line);color:var(--muted);cursor:not-allowed}
+.tag.busy{background:#eceff1;color:#5b6b70}
+.drv .mod{grid-column:1 / -1;display:flex;gap:16px;justify-content:flex-end;margin-top:-2px}
+.drv .mod button{background:none;border:0;padding:4px 0;font:inherit;font-size:.78rem;color:var(--muted);cursor:pointer;text-decoration:underline}
+.hidnote{font-size:.8rem;color:var(--muted);text-align:center;margin-top:8px}
+.hidnote button{background:none;border:0;font:inherit;color:var(--brand);text-decoration:underline;cursor:pointer}
+.linkb{border:0;background:none;color:var(--brand);font:700 .92rem var(--body);text-decoration:underline;cursor:pointer;padding:6px 0}
+.codeBox{font:800 2rem/1.2 "Courier New",monospace;letter-spacing:.18em;text-align:center;background:var(--surface);border:2px dashed var(--brand);border-radius:16px;padding:16px;margin:12px 0;direction:ltr;user-select:all}
+.stat{display:flex;align-items:center;gap:10px;border-radius:14px;padding:12px 14px;font-weight:700;line-height:1.6;margin:10px 0}
+.stat.pending{background:#fff4dc;color:#7a5410}.stat.approved{background:#e2f6ea;color:#17613a}.stat.blocked{background:#fde4e4;color:#8a1f1f}
+.avail{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+.avail button{border:2px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:14px 8px;font:800 1rem var(--body);cursor:pointer}
+.avail button[aria-pressed="true"].on{border-color:#1f9d55;background:#e2f6ea;color:#17613a}
+.avail button[aria-pressed="true"].off{border-color:#c0392b;background:#fde4e4;color:#8a1f1f}
+.sum{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.9;font-size:.92rem}
+.vstack{display:grid;gap:8px;margin-top:14px}
+.vstack .btn{justify-content:center;width:100%}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stat.pending{background:#3a2f12;color:#ffd98a}:root:not([data-theme="light"]) .stat.approved{background:#12331f;color:#8fe0ad}:root:not([data-theme="light"]) .stat.blocked{background:#3a1515;color:#ffaaaa}}
+/* order preview sheet */
+.sheet{position:fixed;inset:0;background:rgba(5,20,24,.55);display:none;align-items:flex-end;justify-content:center;z-index:30}
+.sheet.show{display:flex}
+.sheet .in{background:var(--surface);color:var(--fg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:85vh;overflow:auto}
+.sheet pre{white-space:pre-wrap;font:.92rem/1.8 var(--body);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.sheet .acts{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%) translateY(20px);opacity:0;background:var(--fg);color:var(--bg);
+  padding:10px 16px;border-radius:12px;font-size:.88rem;transition:.25s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+@media (max-width:380px){.hero h1{font-size:1.5rem}}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);font:800 1.3rem var(--body);cursor:pointer}
+.qty output{min-width:48px;text-align:center;font-weight:900;font-size:1.3rem}
+.total{font-size:.75rem;color:var(--muted);margin-top:2px}
+.rem .row2{margin-top:10px}
+.remNow{margin-top:10px;font-size:.88rem;line-height:1.7;color:var(--ok);font-weight:700}
+.safe details{border:1px solid var(--line);border-radius:14px;background:var(--bg);margin-top:8px}
+.safe summary{padding:12px;font-weight:800;cursor:pointer}
+.safe ul{margin:0;padding:0 34px 12px 14px;line-height:1.9;font-size:.9rem}
+html[dir="ltr"] .safe ul{padding:0 14px 12px 34px}
+.sos{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.prow{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}
+.prow .lab{font-size:.75rem;color:var(--muted);text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="brand">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f76707"/><stop offset="1" stop-color="#c92a2a"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#ig)"/><rect x="226" y="92" width="60" height="44" rx="10" fill="#fff"/><rect x="196" y="126" width="120" height="30" rx="12" fill="#fff"/><path d="M160 196q0-40 40-40h112q40 0 40 40v196q0 40-40 40H200q-40 0-40-40Z" fill="#fff"/><path d="M256 244c-18 26-40 42-40 72a40 40 0 0 0 80 0c0-30-22-46-40-72Z" fill="#e8590c"/><path d="M256 296c-8 12-16 18-16 30a16 16 0 0 0 32 0c0-12-8-18-16-30Z" fill="#ffd43b"/></svg>
+      <span data-en="Ostwanati">أسطوانتي</span>
+    </div>
+    <div class="tools">
+      <button type="button" id="shareApp" class="langB" data-en="📤 Share">📤 شارك</button>
+      <button type="button" id="langBtn" class="langB" aria-label="Language / اللغة">🌐 EN</button>
+    </div>
+    <h1 data-en="Cooking gas to your doorstep 🔥">غاز الطبخ لين باب بيتك 🔥</h1>
+    <p data-en="Pick your area and cylinder size, compare nearby distributor prices, and order in one tap: call, SMS or WhatsApp.">اختار منطقتك وحجم الأسطوانة، وقارن أسعار الموزّعين القريبين، واطلب بضغطة: اتصال أو رسالة أو واتساب.</p>
+
+    <!-- gas delivery pickup illustration (drawn here, no external images) -->
+    <svg class="truck" viewBox="0 0 400 210" role="img" aria-label="سيارة توصيل غاز" data-ena="Gas delivery pickup">
+      <defs>
+        <linearGradient id="cyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c92a2a"/><stop offset=".45" stop-color="#ff8a3d"/><stop offset="1" stop-color="#d9480f"/></linearGradient>
+        <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f9fa"/><stop offset="1" stop-color="#ced4da"/></linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9fbff"/><stop offset="1" stop-color="#9cc8dc"/></linearGradient>
+        <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a77a"/><stop offset="1" stop-color="#b48f60"/></linearGradient>
+        <g id="cy"><rect x="-4" y="-46" width="8" height="8" rx="2" fill="#495057"/><rect x="-11" y="-40" width="22" height="7" rx="3" fill="#868e96"/><path d="M-16 -28q0-6 6-6h20q6 0 6 6v40q0 6-6 6h-20q-6 0-6-6Z" fill="url(#cyl)"/><rect x="-16" y="-14" width="32" height="4" fill="#fff" opacity=".55"/></g>
+      </defs>
+      <circle cx="330" cy="40" r="20" fill="#f6c45a" opacity=".9"/>
+      <path d="M0 150 L50 104 L86 132 L132 88 L180 140 L232 96 L280 138 L330 100 L400 146 L400 210 L0 210 Z" fill="url(#hill)" opacity=".55"/>
+      <path d="M0 168 Q100 150 200 164 T400 160 L400 210 L0 210 Z" fill="#e7cf9f"/>
+      <rect x="0" y="176" width="400" height="34" fill="#5f6b6e"/>
+      <path d="M10 193 h36 M80 193 h36 M150 193 h36 M220 193 h36 M290 193 h36 M360 193 h36" stroke="#f3f0e6" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="200" cy="180" rx="150" ry="6" fill="#000" opacity=".18"/>
+      <g class="body">
+        <use href="#cy" x="168" y="124"/><use href="#cy" x="206" y="124"/><use href="#cy" x="244" y="124"/><use href="#cy" x="282" y="124"/>
+        <rect x="140" y="138" width="200" height="14" rx="3" fill="#d9480f"/>
+        <rect x="140" y="138" width="200" height="4" fill="#ffb02e"/>
+        <path d="M140 112v26 M340 112v26" stroke="#868e96" stroke-width="4" stroke-linecap="round"/>
+        <path d="M140 116h200" stroke="#868e96" stroke-width="3"/>
+        <text x="240" y="150" font-family="Tahoma,Geeza Pro,sans-serif" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">أسطوانتي</text>
+        <rect x="74" y="146" width="262" height="10" rx="3" fill="#33414a"/>
+        <path d="M60 152 V112 q0-20 18-24 l26-6 q10-2 16 6 l20 26 V152 Z" fill="url(#cab)"/>
+        <path d="M80 92 l22-5 q6-1 9 4 l16 22 H80 Z" fill="url(#glass)" stroke="#495057" stroke-width="1.5"/>
+        <rect x="88" y="120" width="14" height="3" rx="1.5" fill="#868e96"/>
+        <rect x="52" y="134" width="10" height="14" rx="3" fill="#ffb02e"/>
+        <circle cx="64" cy="124" r="4" fill="#fff6c2"/>
+        <path class="flame" d="M108 70c-5 7-10 11-10 18a10 10 0 0 0 20 0c0-7-5-11-10-18Z" fill="#f76707"/>
+      </g>
+      <g class="wheel"><circle cx="96" cy="160" r="16" fill="#1f2a30"/><circle cx="96" cy="160" r="7" fill="#9aa6ab"/><path d="M96 153v14M89 160h14" stroke="#1f2a30" stroke-width="2.5"/></g>
+      <g class="wheel"><circle cx="292" cy="160" r="16" fill="#1f2a30"/><circle cx="292" cy="160" r="7" fill="#9aa6ab"/><path d="M292 153v14M285 160h14" stroke="#1f2a30" stroke-width="2.5"/></g>
+    </svg>
+    <div class="cta"><a class="btn" href="#order" data-en="Order gas now →">اطلب غاز الحين ←</a></div>
+    <button class="drvTop" type="button" id="drvTop" data-en="🏪 Sellers">🏪 أنا موزّع</button>
+  </header>
+
+  <div class="feats">
+    <div class="feat" data-en="Nearest distributor to you"><b>📍</b>أقرب موزّع لمنطقتك</div>
+    <div class="feat" data-en="Clear price before you order"><b>💰</b>السعر واضح قبل الطلب</div>
+    <div class="feat" data-en="Order by call, SMS or WhatsApp"><b>📞</b>اطلب باتصال أو رسالة أو واتساب</div>
+  </div>
+
+
+  <section class="card" id="order" aria-labelledby="orderTitle">
+    <h2 id="orderTitle" data-en="Order gas">طلب غاز</h2>
+    <div class="note" data-en="Fill in the steps and the available distributors appear below 👇">عبّ الخطوات ويطلع لك الموزّعين المتوفرين تحت 👇</div>
+
+    <div class="step">
+      <label for="gov" data-en="Where are you?"><span class="num">1</span> وين المنطقة؟</label>
+      <div class="row2"><select id="gov" class="fld" aria-label="المحافظة" data-ena="Governorate"></select><select id="area" class="fld" aria-label="الولاية" data-ena="Wilayat"></select></div>
+    </div>
+
+    <div class="step">
+      <div class="lbl" data-en="Cylinder size"><span class="num">2</span> حجم الأسطوانة</div>
+      <div class="sizes" id="sizes" role="group" aria-label="حجم الأسطوانة" data-ena="Cylinder size"></div>
+    </div>
+
+    <div class="step">
+      <div class="lbl" data-en="What do you need?"><span class="num">3</span> وش تحتاج؟</div>
+      <div class="chips" id="types" role="group" aria-label="نوع الطلب" data-ena="Order type"></div>
+    </div>
+
+    <div class="step">
+      <div class="lbl" data-en="How many?"><span class="num">4</span> كم أسطوانة؟</div>
+      <div class="qty"><button type="button" id="qMinus" aria-label="أقل" data-ena="Less">−</button><output id="qOut">1</output><button type="button" id="qPlus" aria-label="أكثر" data-ena="More">+</button></div>
+    </div>
+
+    <div class="step">
+      <div class="lbl" data-en="Location & time"><span class="num">5</span> الموقع والوقت</div>
+      <div class="loc">
+        <button class="btn ghost" type="button" id="gps" data-en="📍 My location">📍 موقعي الحين</button>
+        <input id="addr" class="fld" type="text" placeholder="أو اكتب الحي ورقم البيت" data-enp="Or type your area and house number" aria-label="العنوان">
+      </div>
+      <div class="locTxt" id="locTxt"></div>
+      <div class="row2" style="margin-top:8px">
+        <select id="when" class="fld" aria-label="متى">
+          <option value="الحين" data-en="As soon as possible">في أقرب وقت</option>
+          <option value="اليوم" data-en="Today">اليوم</option>
+          <option value="بكرة" data-en="Tomorrow">بكرة</option>
+        </select>
+        <select id="slot" class="fld" aria-label="الفترة">
+          <option value="أي وقت" data-en="Any time">أي وقت</option>
+          <option value="الصبح" data-en="Morning">الصبح</option>
+          <option value="الظهر" data-en="Noon">الظهر</option>
+          <option value="العصر" data-en="Afternoon">العصر</option>
+          <option value="المسا" data-en="Evening">المسا</option>
+        </select>
+      </div>
+      <input id="cname" class="fld" style="margin-top:8px" type="text" placeholder="اسمك (اختياري)" data-enp="Your name (optional)" aria-label="الاسم" autocomplete="name">
+    </div>
+  </section>
+
+  <section aria-labelledby="resTitle">
+    <h2 id="resTitle" data-en="🔥 Available distributors" style="margin:4px 0 10px;font-size:1.15rem">🔥 الموزّعين المتوفرين <small id="resCount" style="font-weight:400;color:var(--muted);font-size:.8rem"></small></h2>
+    <div class="drivers" id="drivers"></div>
+  </section>
+
+  <section class="card rem" id="rem" aria-labelledby="remTitle">
+    <h2 id="remTitle" data-en="⏰ Remind me before the gas runs out">⏰ ذكّرني قبل لا يخلص الغاز</h2>
+    <div class="note" data-en="How long does a cylinder usually last at your home? We'll remind you to order a new one in time.">كم تطوّل الأسطوانة عادة عندكم؟ نذكّرك تطلب وحدة جديدة قبل لا تخلص.</div>
+    <div class="row2">
+      <select id="remDays" class="fld" aria-label="المدة" data-ena="Duration">
+        <option value="14" data-en="Every 2 weeks">كل أسبوعين</option>
+        <option value="21" data-en="Every 3 weeks">كل 3 أسابيع</option>
+        <option value="30" selected data-en="Every month">كل شهر</option>
+        <option value="45" data-en="Every month and a half">كل شهر ونص</option>
+        <option value="60" data-en="Every 2 months">كل شهرين</option>
+      </select>
+      <button class="btn" type="button" id="remSet" data-en="🔔 Turn on">🔔 فعّل التذكير</button>
+    </div>
+    <div class="remNow" id="remNow" hidden></div>
+    <button class="linkb" type="button" id="remOff" hidden data-en="Turn off reminder">إيقاف التذكير</button>
+  </section>
+
+  <section class="card safe" aria-labelledby="safeTitle">
+    <h2 id="safeTitle" data-en="⚠️ Gas safety">⚠️ سلامتك مع الغاز</h2>
+    <details>
+      <summary data-en="👃 If you smell gas">👃 لو شميت ريحة غاز</summary>
+      <ul>
+        <li data-en="Close the cylinder valve straight away.">سكّر محبس الأسطوانة على طول.</li>
+        <li data-en="Don't switch lights or any electrical device on or off, and don't light a flame.">لا تشغّل ولا تطفي أي لمبة أو جهاز كهربائي، ولا تولّع أي نار.</li>
+        <li data-en="Open doors and windows to air the place out.">افتح الأبواب والدرايش عشان يتهوّى المكان.</li>
+        <li data-en="Get everyone outside, then call emergency on 9999.">طلّع الكل برّا، وبعدها اتصل بالطوارئ 9999.</li>
+      </ul>
+    </details>
+    <details>
+      <summary data-en="🫧 Check for leaks with soap">🫧 افحص التسريب بالصابون</summary>
+      <ul>
+        <li data-en="Mix soap with water and brush it on the valve and hose joints.">اخلط صابون مع ماي وامسحه على المحبس ووصلات الهوز.</li>
+        <li data-en="Bubbles mean a leak: close the valve and don't use the cylinder.">لو طلعت فقاعات يعني فيه تسريب: سكّر المحبس ولا تستخدم الأسطوانة.</li>
+        <li data-en="Never check for a leak with a lighter or match.">لا تفحص التسريب أبدًا بولاعة أو كبريت.</li>
+      </ul>
+    </details>
+    <details>
+      <summary data-en="✅ Everyday tips">✅ نصائح يومية</summary>
+      <ul>
+        <li data-en="Keep the cylinder upright, in a ventilated place, away from heat and sun.">خلّ الأسطوانة واقفة، في مكان فيه تهوية، وبعيد عن الحرارة والشمس.</li>
+        <li data-en="Change the hose and regulator when they crack or get old.">بدّل الهوز والمنظّم لو تشققوا أو صاروا قدام.</li>
+        <li data-en="Close the valve after cooking and before travelling.">سكّر المحبس بعد الطبخ وقبل لا تسافر.</li>
+        <li data-en="Don't accept a dented, rusty or leaking cylinder from the distributor.">لا تستلم أسطوانة مضروبة أو مصدّية أو تسرّب من الموزّع.</li>
+      </ul>
+    </details>
+    <div class="sos"><a class="btn" href="tel:9999" style="background:#c92a2a" data-en="🚨 Emergency 9999">🚨 الطوارئ 9999</a></div>
+  </section>
+
+  <section class="card join" id="join">
+    <h2 data-en="Do you sell gas? 🏪">تبيع غاز؟ 🏪</h2>
+    <p data-en="Register on Ostwanati and get customer orders in your area directly by call, SMS or WhatsApp.">سجّل في أسطوانتي وتوصلك طلبات الزبائن في منطقتك مباشرة باتصال أو رسالة أو واتساب.</p>
+    <button class="btn" type="button" id="joinBtn" data-en="Register as a distributor">سجّل كموزّع غاز</button>
+  </section>
+
+  <footer data-enh="Ostwanati — cooking gas<br>© Salem Aljabri — Muscat, Sultanate of Oman<br><a href=&quot;https://techlights.app&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot; dir=&quot;ltr&quot; style=&quot;color:inherit;font-weight:700&quot;>🌐 techlights.app</a><br><a href=&quot;privacy.html#en&quot; style=&quot;color:var(--muted)&quot;>Privacy Policy</a><span id=&quot;rateLink&quot; hidden><br><a id=&quot;rateA&quot; href=&quot;#&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot; style=&quot;color:var(--brand);font-weight:700&quot;>⭐ Enjoying Ostwanati? Rate it</a></span>">أسطوانتي — غاز الطبخ<br>© سالم الجابري — مسقط، سلطنة عُمان<br><a href="https://techlights.app" target="_blank" rel="noopener" dir="ltr" style="color:inherit;font-weight:700">🌐 techlights.app</a><br><a href="privacy.html" style="color:var(--muted)">سياسة الخصوصية</a><span id="rateLink" hidden><br><a id="rateA" href="#" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">⭐ عجبك أسطوانتي؟ قيّمه</a></span></footer>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="in">
+    <h2 id="sheetTitle" style="margin:0;font-size:1.15rem"></h2>
+    <pre id="sheetMsg"></pre>
+    <div class="note" id="sheetNote"></div>
+    <div class="acts" style="margin-top:12px">
+      <button class="btn" type="button" id="copyMsg" data-en="📋 Copy message">📋 نسخ الرسالة</button>
+      <button class="btn ghost" type="button" id="closeSheet" data-en="Close">إغلاق</button>
+    </div>
+  </div>
+</div>
+<div class="reg" id="reg" role="dialog" aria-modal="true" aria-labelledby="regTitle">
+  <div class="wrapR">
+    <div class="head"><h2 id="regTitle">🏪 سجّل كموزّع غاز</h2><button class="x" type="button" id="regClose" aria-label="إغلاق" data-ena="Close">✕</button></div>
+    <div id="vForm">
+    <p class="hint" id="regIntro" data-en="Fill in your details and you show up right away for customers in the wilayats you pick. Their orders reach you directly by call, SMS or WhatsApp.">عبّ بياناتك، وعلى طول تظهر للزبائن في الولايات اللي تختارها، وطلباتهم توصلك مباشرة باتصال أو رسالة أو واتساب.</p>
+    <button class="linkb" type="button" id="toLogin" hidden data-en="Already registered? Log in →">مسجّل من قبل؟ ادخل لحسابك ←</button>
+
+    <label class="l" for="rName" data-en="Name or business name">الاسم أو اسم المؤسسة</label>
+    <input class="fld" id="rName" autocomplete="name" placeholder="مثال: محل أبو سعيد لتوزيع الغاز" data-enp="e.g. Abu Saeed Gas Distribution">
+
+    <label class="l" for="rPhone" data-enh="Phone number <small style=&quot;font-weight:400;opacity:.7&quot;>(customers call or message you on it; WhatsApp on it is a plus)</small>">رقم الجوال <small style="font-weight:400;opacity:.7">(الزبائن يتصلون أو يراسلونك عليه، ويفضّل يكون عليه واتساب)</small></label>
+    <input class="fld" id="rPhone" type="tel" inputmode="tel" dir="ltr" placeholder="9XXXXXXX">
+
+    <label class="l" data-en="Wilayats you deliver to">الولايات اللي توصلها</label>
+    <div class="govs" id="rGovs"></div>
+    <p class="hint" data-en="Open a governorate and pick wilayats, or choose “Whole governorate”.">افتح المحافظة واختار الولايات، أو اختار «كل المحافظة».</p>
+
+    <label class="l" data-en="Cylinder sizes & prices (OMR)">أحجام الأسطوانات والأسعار (ر.ع)</label>
+    <div class="prices" id="rPrices"></div>
+    <p class="hint" data-en="Tick the sizes you sell. Enter the refill (exchange) price and/or the new-cylinder price — leave a box empty if you don't offer it.">علّم الأحجام اللي تبيعها، واكتب سعر «التبديل» و/أو سعر «الأسطوانة الجديدة». خلّ الخانة فاضية لو ما توفّرها.</p>
+
+    <label class="l" for="rNote" data-en="Note (optional)">ملاحظة (اختياري)</label>
+    <input class="fld" id="rNote" placeholder="مثال: التوصيل مجاني داخل الولاية، من 7 الصبح لين 10 الليل" data-enp="e.g. Free delivery within the wilayat, 7 am to 10 pm">
+
+    <p class="hint" style="font-size:.78rem;color:var(--muted);margin:16px 0 0;line-height:1.7" data-en="By registering you confirm your details are accurate and contain nothing offensive or misleading. You are responsible for selling safe, licensed cylinders. Any distributor reported and found in violation is removed from the app within 24 hours.">بالتسجيل توافق إن بياناتك صحيحة وما فيها أي محتوى مسيء أو مضلل، وإنك مسؤول عن بيع أسطوانات سليمة ومرخّصة. أي موزّع يُبلَّغ عنه ويثبت عليه مخالفة يُحذف من التطبيق خلال 24 ساعة.</p>
+    <button class="btn" type="button" id="regSend" style="width:100%;justify-content:center;margin-top:12px">📤 أرسل التسجيل</button>
+    <button class="linkb" type="button" id="cancelEdit" data-en="Cancel editing" hidden style="display:block;margin:10px auto 0">إلغاء التعديل</button>
+    </div>
+
+    <div id="vLogin" hidden>
+      <p class="hint" data-en="Enter your phone number and the login code you got when you registered. Login happens inside Ostwanati — no WhatsApp or other app needed.">اكتب رقم جوالك ورمز الدخول اللي طلع لك وقت التسجيل. الدخول هنا داخل أسطوانتي، وما يحتاج واتساب ولا أي تطبيق ثاني.</p>
+      <label class="l" for="lPhone" data-en="Phone number">رقم الجوال</label>
+      <input class="fld" id="lPhone" type="tel" inputmode="tel" dir="ltr" placeholder="9XXXXXXX">
+      <label class="l" for="lCode" data-en="Login code">رمز الدخول</label>
+      <input class="fld" id="lCode" dir="ltr" autocapitalize="characters" autocomplete="one-time-code" placeholder="مثال: 7F3A9C21" data-enp="e.g. 7F3A9C21" style="letter-spacing:.12em">
+      <button class="btn" type="button" id="loginBtn" style="width:100%;justify-content:center;margin-top:18px" data-en="Log in">دخول</button>
+      <p class="hint" data-enh="Forgot your code? Email Ostwanati admin at <span dir=&quot;ltr&quot;>design.omani1@gmail.com</span>. <button class=&quot;linkb&quot; type=&quot;button&quot; id=&quot;toNew&quot;>Register again</button>">نسيت الرمز؟ راسل إدارة أسطوانتي على <span dir="ltr">design.omani1@gmail.com</span>. <button class="linkb" type="button" id="toNew">سجّل من جديد</button></p>
+    </div>
+
+    <div id="vDone" hidden>
+      <div class="stat approved" data-en="✅ You're registered! You're now visible to customers in your wilayats.">✅ تم تسجيلك! صرت ظاهر للزبائن في ولاياتك من الحين.</div>
+      <p style="font-weight:800;margin:14px 0 0" data-en="Your login code:">رمز الدخول حقك:</p>
+      <div class="codeBox" id="myCode"></div>
+      <p class="hint" data-en="⚠️ Take a screenshot or save the code. You need it if you change phones or reinstall the app, to edit your prices.">⚠️ صوّر الشاشة أو احفظ الرمز. تحتاجه لو غيّرت جوالك أو حذفت التطبيق، عشان تعدّل أسعارك.</p>
+      <div class="vstack">
+        <button class="btn" type="button" id="copyCode" data-en="📋 Copy code">📋 نسخ الرمز</button>
+        <button class="btn ghost" type="button" id="toAcct" data-en="My account →">حسابي ←</button>
+      </div>
+    </div>
+
+    <div id="vAcct" hidden>
+      <div class="stat" id="aStat"></div>
+      <label class="l" data-en="Your status now">حالتك الحين</label>
+      <div class="avail"><button type="button" class="on" id="aOn" data-en="🟢 Available">🟢 متوفر</button><button type="button" class="off" id="aOff" data-en="🔴 Busy">🔴 مشغول</button></div>
+      <p class="hint" data-en="When you're “Busy”, customers still see you but can't order from you.">لما تكون «مشغول» تظهر للزبائن بس ما يقدرون يطلبون منك.</p>
+      <label class="l" data-en="My details">بياناتي</label>
+      <div class="sum" id="aSum"></div>
+      <div class="vstack">
+        <button class="btn" type="button" id="aEdit" data-en="✏️ Edit my details & prices">✏️ تعديل بياناتي وأسعاري</button>
+        <button class="btn ghost" type="button" id="aShowCode" data-en="🔑 Show login code">🔑 عرض رمز الدخول</button>
+        <button class="linkb" type="button" id="aLogout" data-en="Log out on this device">تسجيل خروج من هالجهاز</button>
+        <button class="linkb" type="button" id="aDelete" style="color:#c0392b" data-en="🗑️ Delete my account permanently">🗑️ حذف حسابي نهائيًا</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+// ===== اللغة (عربي / English) =====
+const LANG = window.OST_LANG || 'ar', EN = LANG === 'en';
+const L = (ar, en) => EN ? en : ar;
+(function applyStatic(){
+  $('langBtn').textContent = EN ? '🌐 عربي' : '🌐 English';
+  $('langBtn').onclick = () => { try{ localStorage.setItem('ost-lang', EN ? 'ar' : 'en'); }catch(e){} location.reload(); };
+  if(!EN) return;
+  document.querySelectorAll('[data-en]').forEach(el => {
+    const tn = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
+    if(tn.length) tn[tn.length - 1].textContent = (tn.length === 1 && el.children.length ? ' ' : '') + el.dataset.en; else el.textContent = el.dataset.en;
+  });
+  document.querySelectorAll('[data-enh]').forEach(el => el.innerHTML = el.dataset.enh);
+  document.querySelectorAll('[data-enp]').forEach(el => el.placeholder = el.dataset.enp);
+  document.querySelectorAll('[data-ena]').forEach(el => el.setAttribute('aria-label', el.dataset.ena));
+})();
+const GN = {"مسقط":"Muscat","مطرح":"Muttrah","بوشر":"Bawshar","السيب":"Seeb","العامرات":"Al Amerat","قريات":"Quriyat",
+ "ظفار":"Dhofar","صلالة":"Salalah","طاقة":"Taqah","مرباط":"Mirbat","رخيوت":"Rakhyut","ثمريت":"Thumrait","ضلكوت":"Dhalkut","المزيونة":"Al Mazyunah","مقشن":"Muqshin","شليم وجزر الحلانيات":"Shalim & Hallaniyat Islands","سدح":"Sadah",
+ "مسندم":"Musandam","خصب":"Khasab","دبا":"Dibba","بخا":"Bukha","مدحاء":"Madha",
+ "البريمي":"Al Buraimi","محضة":"Mahdah","السنينة":"As Sunaynah",
+ "الداخلية":"Ad Dakhiliyah","نزوى":"Nizwa","بهلاء":"Bahla","منح":"Manah","الحمراء":"Al Hamra","أدم":"Adam","إزكي":"Izki","سمائل":"Samail","بدبد":"Bidbid","الجبل الأخضر":"Al Jabal Al Akhdar",
+ "شمال الباطنة":"North Al Batinah","صحار":"Sohar","شناص":"Shinas","لوى":"Liwa","صحم":"Saham","الخابورة":"Al Khaburah","السويق":"As Suwaiq",
+ "جنوب الباطنة":"South Al Batinah","الرستاق":"Rustaq","العوابي":"Al Awabi","نخل":"Nakhal","وادي المعاول":"Wadi Al Maawil","بركاء":"Barka","المصنعة":"Al Musanaah",
+ "جنوب الشرقية":"South Ash Sharqiyah","صور":"Sur","الكامل والوافي":"Al Kamil Wal Wafi","جعلان بني بو حسن":"Jalan Bani Bu Hassan","جعلان بني بو علي":"Jalan Bani Bu Ali","مصيرة":"Masirah",
+ "شمال الشرقية":"North Ash Sharqiyah","إبراء":"Ibra","المضيبي":"Al Mudaybi","بدية":"Bidiyah","القابل":"Al Qabil","وادي بني خالد":"Wadi Bani Khalid","دماء والطائيين":"Dima Wa At Taiyin",
+ "الظاهرة":"Ad Dhahirah","عبري":"Ibri","ينقل":"Yanqul","ضنك":"Dhank",
+ "الوسطى":"Al Wusta","هيماء":"Haima","محوت":"Mahout","الدقم":"Duqm","الجازر":"Al Jazir"};
+const gn = x => EN ? (GN[x] || x) : x;
+const GOVS = {"مسقط": ["مسقط", "مطرح", "بوشر", "السيب", "العامرات", "قريات"], "ظفار": ["صلالة", "طاقة", "مرباط", "رخيوت", "ثمريت", "ضلكوت", "المزيونة", "مقشن", "شليم وجزر الحلانيات", "سدح"], "مسندم": ["خصب", "دبا", "بخا", "مدحاء"], "البريمي": ["البريمي", "محضة", "السنينة"], "الداخلية": ["نزوى", "بهلاء", "منح", "الحمراء", "أدم", "إزكي", "سمائل", "بدبد", "الجبل الأخضر"], "شمال الباطنة": ["صحار", "شناص", "لوى", "صحم", "الخابورة", "السويق"], "جنوب الباطنة": ["الرستاق", "العوابي", "نخل", "وادي المعاول", "بركاء", "المصنعة"], "جنوب الشرقية": ["صور", "الكامل والوافي", "جعلان بني بو حسن", "جعلان بني بو علي", "مصيرة"], "شمال الشرقية": ["إبراء", "المضيبي", "بدية", "القابل", "وادي بني خالد", "دماء والطائيين"], "الظاهرة": ["عبري", "ينقل", "ضنك"], "الوسطى": ["هيماء", "محوت", "الدقم", "الجازر"]};
+const SIZES = [
+  { id:'small',  ar:'صغيرة', en:'Small',  sub:'للرحلات والمشاوي', subEn:'Trips & BBQ' },
+  { id:'medium', ar:'وسط',   en:'Medium', sub:'للشقق الصغيرة',   subEn:'Small flats' },
+  { id:'large',  ar:'كبيرة', en:'Large',  sub:'الأكثر للبيوت',    subEn:'Most homes' }
+];
+const SERV = [
+  { id:'refill', ar:'🔄 تبديل (عندي أسطوانة فاضية)', en:'🔄 Refill (I have an empty cylinder)', s:'تبديل', sEn:'Refill' },
+  { id:'new',    ar:'🆕 أسطوانة جديدة مع الغاز',     en:'🆕 New cylinder with gas',            s:'جديدة', sEn:'New' }
+];
+const szName = id => { const z = SIZES.find(x => x.id === id); return z ? L(z.ar, z.en) : id; };
+const svName = id => { const v = SERV.find(x => x.id === id); return v ? L(v.s, v.sEn) : id; };
+const OMR = L('ر.ع', 'OMR');
+function toast(t){ const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('show'), 2800); }
+const store = { get(k, d){ try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; }catch(e){ return d; } }, set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+
+const SB = window.OST_SB || {}, LIVE = !!(SB.url && SB.key);
+async function rpc(fn, args){
+  let r;
+  try{ r = await fetch(SB.url + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey:SB.key, 'Content-Type':'application/json' }, body:JSON.stringify(args || {}) }); }
+  catch(e){ throw new Error(L('ما فيه اتصال بالإنترنت، حاول مرة ثانية', 'No internet connection, please try again')); }
+  const t = await r.text(); let j = null; try{ j = t ? JSON.parse(t) : null; }catch(e){}
+  if(!r.ok) throw new Error((j && j.message) || L('صار خطأ، حاول مرة ثانية', 'Something went wrong, please try again'));
+  return j;
+}
+const numPrices = p => Object.fromEntries(Object.entries(p || {}).filter(([k, v]) => v != null && v !== '').map(([k, v]) => [k, +v]));
+const isNative = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+
+let SELLERS = [];
+const last = store.get('ost-last', {});
+const S = { gov:last.gov || '', area:last.area || '', size:last.size || 'large', serv:last.serv || 'refill', qty:1, lat:null, lng:null };
+const pkey = () => S.size + '_' + S.serv;
+
+function normPhone(p){
+  let d = String(p || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, '');
+  if(d.startsWith('00')) d = d.slice(2);
+  if(/^[79]\d{7}$/.test(d)) d = '968' + d;
+  return d;
+}
+const omr = n => (Math.round(n * 1000) / 1000).toLocaleString('en', { maximumFractionDigits:3 });
+
+function renderControls(){
+  const g = $('gov'); g.replaceChildren();
+  const g0 = document.createElement('option'); g0.value = ''; g0.textContent = L('المحافظة…', 'Governorate…'); g.append(g0);
+  Object.keys(GOVS).forEach(x => { const o = document.createElement('option'); o.value = x; o.textContent = gn(x); g.append(o); });
+  if(!GOVS[S.gov]) S.gov = Object.keys(GOVS).find(k => GOVS[k].includes(S.area)) || '';
+  g.value = S.gov;
+  const a = $('area'); a.replaceChildren();
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = S.gov ? L('الولاية…', 'Wilayat…') : L('اختار المحافظة أول', 'Pick a governorate first'); a.append(o0);
+  (GOVS[S.gov] || []).forEach(x => { const o = document.createElement('option'); o.value = x; o.textContent = gn(x); a.append(o); });
+  a.disabled = !S.gov;
+  if(!(GOVS[S.gov] || []).includes(S.area)) S.area = '';
+  a.value = S.area;
+  const sz = $('sizes'); sz.replaceChildren();
+  SIZES.forEach(z => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(z.id === S.size));
+    const t = document.createElement('b'); t.textContent = L(z.ar, z.en);
+    const s = document.createElement('small'); s.textContent = L(z.sub, z.subEn);
+    b.append(t, s); b.onclick = () => { S.size = z.id; renderControls(); renderSellers(); };
+    sz.append(b);
+  });
+  const ty = $('types'); ty.replaceChildren();
+  SERV.forEach(v => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(v.id === S.serv));
+    b.textContent = L(v.ar, v.en); b.onclick = () => { S.serv = v.id; renderControls(); renderSellers(); };
+    ty.append(b);
+  });
+  $('qOut').textContent = S.qty;
+}
+$('qMinus').onclick = () => { S.qty = Math.max(1, S.qty - 1); $('qOut').textContent = S.qty; renderSellers(); };
+$('qPlus').onclick = () => { S.qty = Math.min(10, S.qty + 1); $('qOut').textContent = S.qty; renderSellers(); };
+
+function covers(d){ return d.areas.includes(S.area) || d.areas.includes('gov:' + S.gov); }
+function areaText(d){ return d.areas.map(a => a.startsWith('gov:') ? L('كل ', 'All ') + gn(a.slice(4)) : gn(a)).join(L('، ', ', ')); }
+function priceText(p){
+  return SIZES.filter(z => p[z.id + '_refill'] != null || p[z.id + '_new'] != null).map(z =>
+    L(z.ar, z.en) + ': ' + ['refill', 'new'].filter(v => p[z.id + '_' + v] != null).map(v => svName(v) + ' ' + omr(p[z.id + '_' + v])).join(' · ') + ' ' + OMR
+  ).join(L(' | ', ' | '));
+}
+function hiddenSet(){ return new Set(store.get('ost_hidden', [])); }
+function hideSeller(d){
+  if(!confirm(L('إخفاء «' + d.name + '»؟ ما بيطلع لك في القائمة بعد كذا.', 'Hide “' + d.name + '”? They won\'t show in your list anymore.'))) return;
+  const h = hiddenSet(); h.add(String(d.id)); store.set('ost_hidden', [...h]); renderSellers();
+}
+async function reportSeller(d){
+  const why = prompt(L('ليش تبلّغ عن «' + d.name + '»؟ (محتوى غير لائق، رقم غلط، أسطوانة غير سليمة، احتيال…)', 'Why are you reporting “' + d.name + '”? (inappropriate content, wrong number, unsafe cylinder, fraud…)'));
+  if(why == null) return;
+  try{ await rpc('gas_report', { p_id:d.id, p_reason:why.trim() }); toast(L('وصل البلاغ لإدارة أسطوانتي، شكرًا لك 🙏', 'Report sent to Ostwanati admin, thank you 🙏')); }
+  catch(e){ toast(L('ما قدرنا نرسل البلاغ الحين. راسلنا على design.omani1@gmail.com', 'Couldn\'t send the report now. Email us at design.omani1@gmail.com')); }
+}
+function matches(){
+  const hid = hiddenSet(), k = pkey();
+  return SELLERS.filter(d => !hid.has(String(d.id)) && covers(d) && d.prices[k] != null)
+    .sort((x, y) => (y.available !== false) - (x.available !== false) || x.prices[k] - y.prices[k]);
+}
+
+function renderSellers(){
+  const box = $('drivers'); box.replaceChildren();
+  if(!S.area){ $('resCount').textContent = ''; const e = document.createElement('div'); e.className = 'empty'; e.textContent = L('اختار المحافظة والولاية فوق عشان نطلع لك الموزّعين اللي يوصلون لك 📍', 'Pick your governorate and wilayat above to see distributors who deliver to you 📍'); box.append(e); return; }
+  const list = matches(), k = pkey();
+  $('resCount').textContent = list.length ? '(' + list.length + ')' : '';
+  if(!list.length){
+    const e = document.createElement('div'); e.className = 'empty';
+    e.innerHTML = L('ما فيه موزّع مسجّل في <b></b> لهالحجم والطلب حاليًا.<br>جرّب حجم ثاني أو «تبديل/جديدة»، أو ارجع بعدين، قاعدين نضيف موزّعين 🔥', 'No distributor is registered in <b></b> for this size and option yet.<br>Try another size or option, or check back later — we\'re adding distributors 🔥');
+    e.querySelector('b').textContent = gn(S.area); box.append(e); hidNote(box); return;
+  }
+  list.forEach((d, i) => {
+    const busy = d.available === false;
+    const el = document.createElement('article'); el.className = 'drv' + (busy ? ' busy' : '');
+    const info = document.createElement('div');
+    const h = document.createElement('h3'); h.textContent = d.name;
+    if(busy){ const t = document.createElement('span'); t.className = 'tag busy'; t.textContent = L('مشغول الحين', 'Busy now'); h.append(t); }
+    else if(i === 0 && list.filter(x => x.available !== false).length > 1){ const t = document.createElement('span'); t.className = 'tag'; t.textContent = L('الأرخص', 'Cheapest'); h.append(t); }
+    const m = document.createElement('div'); m.className = 'meta';
+    m.textContent = [d.note, L('يغطي: ', 'Covers: ') + areaText(d)].filter(Boolean).join(' · ');
+    info.append(h, m);
+    const pr = document.createElement('div'); pr.className = 'price';
+    const pb = document.createElement('b'); pb.textContent = omr(d.prices[k]);
+    const ps = document.createElement('span'); ps.textContent = OMR + L(' / أسطوانة', ' / cylinder');
+    pr.append(pb, ps);
+    if(S.qty > 1){ const tt = document.createElement('div'); tt.className = 'total'; tt.textContent = L('المجموع ', 'Total ') + omr(d.prices[k] * S.qty); pr.append(tt); }
+    const go = document.createElement('div'); go.className = 'go';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn wa'; b.textContent = L('💬 اطلب من الواتساب', '💬 Order on WhatsApp');
+    if(busy){ b.disabled = true; b.textContent = L('⏳ مشغول الحين — جرّب بعدين', '⏳ Busy now — try later'); } else b.onclick = () => order(d, 'wa');
+    go.append(b);
+    if(!busy){
+      const alt = document.createElement('div'); alt.className = 'alt';
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'btn ghost'; c.textContent = L('📞 اتصال', '📞 Call'); c.onclick = () => order(d, 'call');
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'btn ghost'; t.textContent = L('✉️ رسالة نصية', '✉️ SMS'); t.onclick = () => order(d, 'sms');
+      alt.append(c, t); go.append(alt);
+    }
+    const mod = document.createElement('div'); mod.className = 'mod';
+    const rp = document.createElement('button'); rp.type = 'button'; rp.textContent = L('🚩 إبلاغ', '🚩 Report'); rp.onclick = () => reportSeller(d);
+    const hd = document.createElement('button'); hd.type = 'button'; hd.textContent = L('🚫 إخفاء', '🚫 Hide'); hd.onclick = () => hideSeller(d);
+    mod.append(rp, hd);
+    el.append(info, pr, go, mod); box.append(el);
+  });
+  hidNote(box);
+}
+function hidNote(box){
+  const nh = store.get('ost_hidden', []).length;
+  if(!nh) return;
+  const n = document.createElement('div'); n.className = 'hidnote';
+  n.append(L('مخفي عندك ' + nh + ' موزّع · ', nh + ' hidden distributor(s) · '));
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = L('إظهارهم', 'Show them');
+  b.onclick = () => { store.set('ost_hidden', []); renderSellers(); };
+  n.append(b); box.append(n);
+}
+
+function orderText(d){
+  const unit = d.prices[pkey()], tw = $('when').selectedOptions[0].textContent + ' — ' + $('slot').selectedOptions[0].textContent;
+  const addr = $('addr').value.trim(), nm = $('cname').value.trim();
+  const lines = EN ? [
+    'Hello, I need cooking gas via Ostwanati 🔥', '',
+    '• Order: ' + S.qty + ' × ' + szName(S.size) + ' cylinder — ' + svName(S.serv),
+    '• Area: ' + gn(S.area) + ' (' + S.area + ') — ' + gn(S.gov),
+    addr ? '• Address: ' + addr : '',
+    S.lat ? '• Location: https://maps.google.com/?q=' + S.lat.toFixed(6) + ',' + S.lng.toFixed(6) : '',
+    '• Time: ' + tw,
+    '• Listed price: ' + omr(unit) + ' OMR' + (S.qty > 1 ? ' × ' + S.qty + ' = ' + omr(unit * S.qty) + ' OMR' : ''),
+    nm ? '• Name: ' + nm : ''
+  ] : [
+    'السلام عليكم، أبي غاز طبخ عن طريق أسطوانتي 🔥', '',
+    '• الطلب: ' + S.qty + ' × أسطوانة ' + szName(S.size) + ' — ' + svName(S.serv),
+    '• المنطقة: ' + S.area + ' — محافظة ' + S.gov,
+    addr ? '• العنوان: ' + addr : '',
+    S.lat ? '• الموقع: https://maps.google.com/?q=' + S.lat.toFixed(6) + ',' + S.lng.toFixed(6) : '',
+    '• الوقت: ' + tw,
+    '• السعر المعروض: ' + omr(unit) + ' ر.ع' + (S.qty > 1 ? ' × ' + S.qty + ' = ' + omr(unit * S.qty) + ' ر.ع' : ''),
+    nm ? '• الاسم: ' + nm : ''
+  ];
+  return lines.filter((x, i) => x !== '' || i === 1).join('\n');
+}
+
+function order(d, via){
+  if(!S.lat && !$('addr').value.trim()){ toast(L('حدد موقعك أو اكتب العنوان عشان يعرف الموزّع وين يوصل', 'Share your location or type your address so the distributor knows where to deliver')); $('addr').focus(); return; }
+  store.set('ost-last', { gov:S.gov, area:S.area, size:S.size, serv:S.serv });
+  const msg = orderText(d), phone = normPhone(d.phone);
+  if(phone.length < 10){ openSheet(L('رسالة الطلب', 'Order message'), msg, L('انسخ الرسالة وأرسلها للموزّع.', 'Copy the message and send it to the distributor.')); return; }
+  try{ localStorage.setItem('ost-orders', String((+localStorage.getItem('ost-orders') || 0) + 1)); }catch(e){}
+  if(REM) setReminder(REM.days, true);   // التذكير يبدأ من جديد من يوم الطلب
+  if(via === 'call'){ window.location.href = 'tel:+' + phone; return; }
+  if(via === 'sms') window.location.href = 'sms:+' + phone + '&body=' + encodeURIComponent(msg);
+  else window.location.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+}
+
+function openSheet(title, msg, note){ $('sheetTitle').textContent = title; $('sheetMsg').textContent = msg; $('sheetNote').textContent = note || ''; $('sheet').classList.add('show'); }
+$('closeSheet').onclick = () => $('sheet').classList.remove('show');
+$('sheet').addEventListener('click', e => { if(e.target.id === 'sheet') $('sheet').classList.remove('show'); });
+$('copyMsg').onclick = () => { navigator.clipboard?.writeText($('sheetMsg').textContent).then(() => toast(L('انسخت ✅', 'Copied ✅')), () => toast(L('ما قدرت أنسخ', 'Couldn\'t copy'))); };
+
+$('gov').onchange = e => { S.gov = e.target.value; S.area = ''; renderControls(); renderSellers(); };
+$('area').onchange = e => { S.area = e.target.value; renderSellers(); };
+$('gps').onclick = () => {
+  if(!navigator.geolocation){ toast(L('جهازك ما يدعم تحديد الموقع', 'Your device doesn\'t support location')); return; }
+  $('locTxt').className = 'locTxt'; $('locTxt').textContent = L('جاري تحديد موقعك…', 'Finding your location…');
+  navigator.geolocation.getCurrentPosition(p => {
+    S.lat = p.coords.latitude; S.lng = p.coords.longitude;
+    $('locTxt').className = 'locTxt ok'; $('locTxt').textContent = L('✅ تم تحديد موقعك (دقة تقريبية ' + Math.round(p.coords.accuracy) + ' م) وبينرسل مع الطلب', '✅ Location found (about ' + Math.round(p.coords.accuracy) + ' m accuracy) — it will be sent with your order');
+  }, () => { $('locTxt').className = 'locTxt'; $('locTxt').textContent = L('ما قدرنا نحدد موقعك. اكتب العنوان بدال.', 'Couldn\'t get your location. Please type your address instead.'); }, { enableHighAccuracy:true, timeout:12000 });
+};
+
+// ===== ⏰ تذكير «الغاز قرّب يخلص» =====
+const LN = isNative && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications, REM_ID = 4101;
+let REM = store.get('ost-rem', null);
+const fDate = t => new Date(t).toLocaleDateString(EN ? 'en-GB' : 'ar-OM-u-nu-latn', { weekday:'long', day:'numeric', month:'long' });
+function paintRem(){
+  $('remNow').hidden = $('remOff').hidden = !REM;
+  if(REM){ $('remDays').value = String(REM.days); $('remNow').textContent = L('🔔 التذكير الجاي: ', '🔔 Next reminder: ') + fDate(REM.next); }
+  $('remSet').textContent = REM ? L('💾 حدّث التذكير', '💾 Update') : L('🔔 فعّل التذكير', '🔔 Turn on');
+}
+async function setReminder(days, quiet){
+  const at = new Date(Date.now() + days * 864e5); at.setHours(10, 0, 0, 0);
+  if(LN){
+    try{
+      let p = await LN.checkPermissions(); if(p.display !== 'granted') p = await LN.requestPermissions();
+      if(p.display !== 'granted'){ if(!quiet) toast(L('الإشعارات مقفلة — فعّلها من الإعدادات ← أسطوانتي', 'Notifications are off — enable them in Settings → Ostwanati')); return; }
+      await LN.cancel({ notifications:[{ id:REM_ID }] }).catch(() => {});
+      await LN.schedule({ notifications:[{ id:REM_ID, title:L('🔥 الغاز قرّب يخلص؟', '🔥 Running low on gas?'), body:L('صار لك ' + days + ' يوم من آخر أسطوانة. اطلب وحدة جديدة من أسطوانتي قبل لا يخلص 👌', 'It\'s been ' + days + ' days since your last cylinder. Order a new one in Ostwanati before it runs out 👌'), schedule:{ at } }] });
+    }catch(e){ if(!quiet) toast(L('ما قدرنا نضبط التذكير', 'Couldn\'t set the reminder')); return; }
+  }
+  REM = { days, next:at.getTime() }; store.set('ost-rem', REM); paintRem();
+  if(!quiet) toast(L('تمام ✅ بنذكّرك ', 'Done ✅ We\'ll remind you on ') + fDate(at));
+}
+$('remSet').onclick = () => setReminder(+$('remDays').value);
+$('remOff').onclick = async () => { if(LN) await LN.cancel({ notifications:[{ id:REM_ID }] }).catch(() => {}); REM = null; store.set('ost-rem', null); paintRem(); toast(L('انوقف التذكير', 'Reminder turned off')); };
+if(REM && Date.now() >= REM.next){ setTimeout(() => toast(L('🔥 حان وقت تطلب غاز؟ اختار منطقتك تحت 👇', '🔥 Time to order gas? Pick your area below 👇')), 800); setReminder(REM.days, true); }
+paintRem();
+
+// ===== تسجيل الموزّع =====
+const R = store.get('ost-reg', { name:'', phone:'', areas:[], prices:{}, sizes:[], note:'' });
+if(!Array.isArray(R.sizes)) R.sizes = [];
+let ME = store.get('ost-me', null), ACCT = null, MODE = 'new';
+const saveR = () => { if(MODE === 'new') store.set('ost-reg', R); };
+function renderReg(){
+  $('rName').value = R.name; $('rPhone').value = R.phone; $('rNote').value = R.note;
+  $('rPhone').disabled = MODE === 'edit';
+  const box = $('rGovs'); box.replaceChildren();
+  Object.keys(GOVS).forEach(g => {
+    const d = document.createElement('details'), sm = document.createElement('summary'), cnt = document.createElement('span'); cnt.className = 'n';
+    const t = document.createElement('span'); t.textContent = gn(g); sm.append(t, cnt);
+    const wl = document.createElement('div'); wl.className = 'wl';
+    const mk = (val, text, all) => { const l = document.createElement('label'); l.className = 'ck' + (all ? ' all' : ''); const i = document.createElement('input'); i.type = 'checkbox'; i.value = val; i.checked = R.areas.includes(val); l.append(i, document.createTextNode(text)); wl.append(l); return i; };
+    const all = mk('gov:' + g, L('كل المحافظة', 'Whole governorate'), true);
+    const ws = GOVS[g].map(w => mk(w, gn(w)));
+    const paint = () => { ws.forEach(i => { i.disabled = all.checked; i.parentNode.style.opacity = all.checked ? .5 : 1; }); const k = all.checked ? L('الكل', 'All') : ws.filter(i => i.checked).length; cnt.textContent = k ? '✓ ' + k : ''; };
+    wl.addEventListener('change', e => {
+      const v = e.target.value; R.areas = R.areas.filter(a => a !== v); if(e.target.checked) R.areas.push(v);
+      if(all.checked) R.areas = R.areas.filter(a => !GOVS[g].includes(a));
+      paint(); saveR();
+    });
+    paint(); d.append(sm, wl); box.append(d);
+  });
+  const pr = $('rPrices'); pr.replaceChildren();
+  const head = document.createElement('div'); head.className = 'prow';
+  head.append(document.createElement('span'), Object.assign(document.createElement('span'), { className:'lab', textContent:L('🔄 تبديل', '🔄 Refill') }), Object.assign(document.createElement('span'), { className:'lab', textContent:L('🆕 جديدة', '🆕 New') }));
+  pr.append(head);
+  SIZES.forEach(z => {
+    const row = document.createElement('div'); row.className = 'prow';
+    const l = document.createElement('label'); l.className = 'ck'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = R.sizes.includes(z.id); l.append(c, document.createTextNode(L(z.ar, z.en)));
+    const inp = v => {
+      const k = z.id + '_' + v, i = document.createElement('input'); i.className = 'fld'; i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.step = '0.1';
+      i.placeholder = OMR; i.setAttribute('aria-label', L(z.ar, z.en) + ' — ' + (v === 'refill' ? L('سعر التبديل', 'Refill price') : L('سعر الجديدة', 'New price')));
+      i.dir = 'ltr'; i.value = R.prices[k] ?? ''; i.disabled = !c.checked;
+      i.oninput = () => { if(i.value === '') delete R.prices[k]; else R.prices[k] = +i.value; saveR(); };
+      return i;
+    };
+    const a = inp('refill'), b = inp('new');
+    c.onchange = () => {
+      a.disabled = b.disabled = !c.checked;
+      R.sizes = R.sizes.filter(x => x !== z.id);
+      if(c.checked){ R.sizes.push(z.id); a.focus(); } else { delete R.prices[z.id + '_refill']; delete R.prices[z.id + '_new']; a.value = b.value = ''; }
+      saveR();
+    };
+    row.append(l, a, b); pr.append(row);
+  });
+  $('regTitle').textContent = MODE === 'edit' ? L('✏️ تعديل بياناتي', '✏️ Edit my details') : L('🏪 سجّل كموزّع غاز', '🏪 Register as a gas distributor');
+  $('regSend').textContent = MODE === 'edit' ? L('💾 حفظ التعديلات', '💾 Save changes') : L('📤 أرسل التسجيل', '📤 Submit registration');
+  $('regIntro').hidden = MODE === 'edit'; $('toLogin').hidden = !LIVE || MODE === 'edit'; $('cancelEdit').hidden = MODE !== 'edit';
+}
+['rName','rPhone','rNote'].forEach(id => $(id).addEventListener('input', e => { R[{ rName:'name', rPhone:'phone', rNote:'note' }[id]] = e.target.value; saveR(); }));
+
+function view(v){ ['vForm','vLogin','vDone','vAcct'].forEach(x => $(x).hidden = x !== v); $('reg').scrollTop = 0;
+  if(v === 'vLogin') $('regTitle').textContent = L('🔑 دخول الموزّع', '🔑 Distributor login');
+  if(v === 'vDone') $('regTitle').textContent = L('🎉 أهلًا فيك في أسطوانتي', '🎉 Welcome to Ostwanati');
+  if(v === 'vAcct') $('regTitle').textContent = L('🏪 حسابي', '🏪 My account'); }
+function showForm(mode){ MODE = mode; renderReg(); view('vForm'); }
+function paintAcct(){
+  const a = ACCT, st = $('aStat');
+  st.className = 'stat ' + a.status;
+  st.textContent = (EN ? { pending:'⏳ Your registration is under review.', approved:'✅ Your account is active and visible to customers.', blocked:'⛔ Your account is suspended — contact Ostwanati admin.' } : { pending:'⏳ تسجيلك قيد المراجعة.', approved:'✅ حسابك فعّال، وظاهر للزبائن.', blocked:'⛔ حسابك موقوف — تواصل مع إدارة أسطوانتي.' })[a.status] || a.status;
+  $('aOn').setAttribute('aria-pressed', a.available); $('aOff').setAttribute('aria-pressed', !a.available);
+  const sum = $('aSum'); sum.replaceChildren();
+  [[L('الاسم', 'Name'), a.name], [L('الرقم', 'Phone'), '⁦+' + a.phone + '⁩'], [L('المناطق', 'Areas'), areaText(a)],
+   [L('الأسعار', 'Prices'), priceText(numPrices(a.prices))], a.note ? [L('ملاحظة', 'Note'), a.note] : null]
+   .filter(Boolean).forEach(([k, v]) => { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = k + ': '; d.append(b, document.createTextNode(v)); sum.append(d); });
+}
+async function loadAcct(){
+  view('vAcct'); $('aStat').className = 'stat'; $('aStat').textContent = L('جاري التحميل…', 'Loading…'); $('aSum').textContent = '';
+  try{ ACCT = await rpc('gas_get', { p_phone:ME.phone, p_code:ME.code }); paintAcct(); }
+  catch(e){ toast(e.message); if(/غلط|wrong|invalid/i.test(e.message)){ ME = null; store.set('ost-me', null); view('vLogin'); } }
+}
+function openReg(){
+  if(LIVE && ME) loadAcct(); else { ACCT = null; showForm('new'); }
+  $('reg').classList.add('show'); document.body.style.overflow = 'hidden';
+}
+function closeReg(){ $('reg').classList.remove('show'); document.body.style.overflow = ''; }
+$('regClose').onclick = closeReg;
+$('joinBtn').onclick = openReg; $('drvTop').onclick = openReg;
+$('toLogin').onclick = () => { $('lPhone').value = R.phone || ''; view('vLogin'); };
+$('toNew').onclick = () => showForm('new');
+$('cancelEdit').onclick = () => { if(ME && ACCT && ACCT.status){ view('vAcct'); paintAcct(); } else showForm('new'); };
+$('loginBtn').onclick = async () => {
+  const phone = normPhone($('lPhone').value), code = $('lCode').value.trim().toUpperCase();
+  if(phone.length < 11 || code.length < 6){ toast(L('اكتب الرقم ورمز الدخول', 'Enter your number and login code')); return; }
+  $('loginBtn').disabled = true;
+  try{ ACCT = await rpc('gas_get', { p_phone:phone, p_code:code }); ME = { phone, code }; store.set('ost-me', ME); view('vAcct'); paintAcct(); }
+  catch(e){ toast(e.message); }
+  $('loginBtn').disabled = false;
+};
+$('copyCode').onclick = () => navigator.clipboard?.writeText(ME.code).then(() => toast(L('انسخ الرمز ✅', 'Code copied ✅')), () => toast(L('ما قدرت أنسخ — صوّر الشاشة', 'Couldn\'t copy — take a screenshot')));
+$('toAcct').onclick = loadAcct;
+async function setAvail(v){
+  if(!ME || !ACCT || ACCT.available === v) return;
+  try{ ACCT = await rpc('gas_set_available', { p_phone:ME.phone, p_code:ME.code, p_available:v }); paintAcct(); toast(v ? L('صرت متوفر 🟢', 'You\'re available 🟢') : L('صرت مشغول 🔴', 'You\'re busy 🔴')); refreshSellers(); }
+  catch(e){ toast(e.message); }
+}
+$('aOn').onclick = () => setAvail(true); $('aOff').onclick = () => setAvail(false);
+$('aEdit').onclick = () => {
+  if(!ME || !ACCT || !ACCT.status){ showForm('new'); return; }
+  const p = numPrices(ACCT.prices);
+  Object.assign(R, { name:ACCT.name, phone:ACCT.phone.replace(/^968/, ''), areas:[...ACCT.areas], prices:p, sizes:SIZES.map(z => z.id).filter(id => p[id + '_refill'] != null || p[id + '_new'] != null), note:ACCT.note || '' });
+  showForm('edit');
+};
+$('aShowCode').onclick = () => { if(!ME){ showForm('new'); return; } $('myCode').textContent = ME.code; view('vDone'); $('regTitle').textContent = L('🔑 رمز الدخول', '🔑 Login code'); $('vDone').querySelector('.stat').hidden = true; };
+$('aDelete').onclick = async () => {
+  if(!ME){ showForm('new'); return; }
+  if(!confirm(L('متأكد تبغى تحذف حسابك؟ بتنحذف كل بياناتك وتختفي من التطبيق نهائيًا.', 'Delete your account? All your data will be deleted and you\'ll be removed from the app permanently.'))) return;
+  try{ await rpc('gas_delete', { p_phone:ME.phone, p_code:ME.code }); ME = null; ACCT = null; store.set('ost-me', null); toast(L('انحذف حسابك ✅', 'Your account was deleted ✅')); refreshSellers(); closeReg(); }
+  catch(e){ toast(e.message); }
+};
+$('aLogout').onclick = () => { if(!ME){ showForm('new'); return; } if(!confirm(L('متأكد؟ بتحتاج رمز الدخول عشان ترجع تدخل.', 'Sure? You\'ll need your login code to sign back in.'))) return; ME = null; ACCT = null; store.set('ost-me', null); showForm('new'); };
+
+$('regSend').onclick = async () => {
+  const name = R.name.trim(), phone = normPhone(R.phone);
+  const prices = Object.fromEntries(Object.entries(R.prices).filter(([k, v]) => R.sizes.includes(k.split('_')[0]) && v > 0));
+  if(!name){ toast(L('اكتب اسمك أو اسم المحل أول', 'Enter your name or shop name first')); $('rName').focus(); return; }
+  if(phone.length < 11){ toast(L('رقم الجوال لازم يكون 8 أرقام (مثال: 9XXXXXXX)', 'Phone number must be 8 digits (e.g. 9XXXXXXX)')); $('rPhone').focus(); return; }
+  if(!R.areas.length){ toast(L('اختار ولاية وحدة على الأقل', 'Pick at least one wilayat')); return; }
+  if(!R.sizes.length || R.sizes.some(id => !(prices[id + '_refill'] > 0 || prices[id + '_new'] > 0))){ toast(L('علّم حجم واحد على الأقل، واكتب له سعر التبديل أو الجديدة', 'Tick at least one size and enter its refill or new price')); return; }
+  if(!LIVE){ toast(L('قاعدة البيانات ما انربطت للحين', 'Database not connected yet')); return; }
+  const args = { p_name:name, p_areas:R.areas, p_prices:prices, p_note:R.note.trim() };
+  $('regSend').disabled = true;
+  try{
+    if(MODE === 'edit'){
+      ACCT = await rpc('gas_update', { ...args, p_phone:ME.phone, p_code:ME.code, p_available:ACCT.available });
+      toast(L('انحفظت التعديلات ✅', 'Changes saved ✅')); view('vAcct'); paintAcct(); refreshSellers();
+    } else {
+      const r = await rpc('gas_register', { ...args, p_phone:phone });
+      ME = { phone, code:r.code }; store.set('ost-me', ME); store.set('ost-reg', null);
+      ACCT = { name, phone }; refreshSellers();
+      $('myCode').textContent = r.code; $('vDone').querySelector('.stat').hidden = false; view('vDone');
+    }
+  }catch(e){ toast(e.message); }
+  $('regSend').disabled = false;
+};
+
+const APP_ID = (window.OST_APP || {}).appleId;
+$('shareApp').onclick = () => shareKit({ title:L('شارك أسطوانتي', 'Share Ostwanati'), text:L('🔥 أسطوانتي: اطلب غاز الطبخ لين باب بيتك. قارن أسعار الموزّعين القريبين واطلب بضغطة 👇', '🔥 Ostwanati: cooking gas to your doorstep in Oman. Compare nearby distributors and order in one tap 👇'), url:APP_ID ? 'https://apps.apple.com/app/id' + APP_ID : 'https://techlights.app' });
+
+if(isNative){
+  // ⭐ التقييم: رابط ثابت تحت + طلب تقييم أبل الرسمي بعد ثاني طلب
+  if(APP_ID){ $('rateA').href = 'https://apps.apple.com/app/id' + APP_ID + '?action=write-review'; $('rateLink').hidden = false; }
+  const RV = Capacitor.Plugins.InAppReview || (Capacitor.registerPlugin && Capacitor.registerPlugin('InAppReview'));
+  const maybeReview = () => { try{
+    const n = +localStorage.getItem('ost-orders') || 0, lr = +localStorage.getItem('ost-rv') || 0;
+    if(RV && n >= 2 && Date.now() - lr > 120 * 864e5){ localStorage.setItem('ost-rv', String(Date.now())); setTimeout(() => RV.requestReview().catch(() => {}), 1500); }
+  }catch(e){} };
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') maybeReview(); });
+}
+async function refreshSellers(){
+  if(!LIVE) return;
+  try{ const rows = await rpc('gas_list'); SELLERS = (rows || []).map(r => ({ ...r, prices:numPrices(r.prices) })); renderSellers(); }catch(e){}
+}
+renderControls(); renderSellers(); refreshSellers();
+if(/^#(seller|distributor|موزع)$/.test(decodeURIComponent(location.hash))) openReg();
+</script>
+<!-- share kit: window.shareKit({ title, text, url }) — WhatsApp, Instagram, Snapchat, Facebook, X, copy, more -->
+<style>
+.shk-scrim{position:fixed;inset:0;z-index:9990;background:rgba(10,12,16,.55);display:flex;align-items:flex-end;justify-content:center}
+.shk{width:min(560px,100%);background:#fff;color:#16181d;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));font-family:inherit;animation:shkUp .22s ease-out}
+@keyframes shkUp{from{transform:translateY(40px);opacity:0}}
+.shk h3{margin:0 0 4px;font-size:1.1rem;font-weight:800}
+.shk p{margin:0 0 14px;font-size:.88rem;color:#5d636e;overflow-wrap:anywhere}
+.shk-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
+.shk-g button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;font-size:.8rem;font-weight:700;color:inherit;cursor:pointer}
+.shk-g i{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:#fff}
+.shk-g i svg{width:28px;height:28px}
+.shk-x{margin-top:16px;width:100%;border:1px solid #d8dbe0;background:none;border-radius:14px;padding:12px;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.shk-t{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#16181d;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;z-index:9999;max-width:calc(100% - 32px);text-align:center;font-family:inherit}
+@media (prefers-color-scheme:dark){.shk{background:#1c1f25;color:#eef0f3}.shk p{color:#a2a8b3}.shk-x{border-color:#3a3f48}.shk-t{background:#eef0f3;color:#16181d}}
+</style>
+<script>
+(function(){
+  const I = {
+    wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>',
+    ig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',
+    sc:'<svg viewBox="0 0 24 24" fill="#fff" stroke="#16181d" stroke-width="1.2" stroke-linejoin="round"><path d="M12 3c3 0 5 2.2 5 5.2v2.3l1.6-.5c.6 0 .8.6.3.9l-1.8.9c.6 1.6 1.8 2.8 3.4 3.3.4.1.4.6 0 .8-.7.3-1.5.4-2 .6-.2.4-.2 1-.5 1.1-.7.1-1.5-.3-2.6 0-1 .4-1.8 1.4-3.4 1.4s-2.4-1-3.4-1.4c-1.1-.3-1.9.1-2.6 0-.3-.1-.3-.7-.5-1.1-.5-.2-1.3-.3-2-.6-.4-.2-.4-.7 0-.8 1.6-.5 2.8-1.7 3.4-3.3l-1.8-.9c-.5-.3-.3-.9.3-.9l1.6.5V8.2C7 5.2 9 3 12 3Z"/></svg>',
+    fb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v8h4v-8h3l1-4h-4V8.5c0-.3.2-.5.5-.5Z"/></svg>',
+    x:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7 8 10.3h-6.3l-4.9-6.3L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z"/></svg>',
+    cp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+    more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>'
+  };
+  const EN = window.OST_LANG === 'en', T = (a, e) => EN ? e : a;
+  const B = [
+    ['wa',T('واتساب','WhatsApp'),'#25d366'], ['ig',T('إنستقرام','Instagram'),'linear-gradient(45deg,#f9a825,#e1306c 50%,#833ab4)'], ['sc',T('سناب شات','Snapchat'),'#fffc00'],
+    ['fb',T('فيسبوك','Facebook'),'#1877f2'], ['x',T('X تويتر','X'),'#000'], ['cp',T('نسخ الرابط','Copy link'),'#6b7280'], ['more',T('المزيد','More'),'#3b82f6']
+  ];
+  function toast(m){ const t = document.createElement('div'); t.className = 'shk-t'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3200); }
+  function copy(s){ return (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).catch(() => { const a = document.createElement('textarea'); a.value = s; document.body.append(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); }); }
+  function go(u){ const w = window.open(u, '_blank', 'noopener'); if(!w) location.href = u; }
+  window.shareKit = function(o){
+    const url = o.url, text = o.text || '', full = text + (url ? '\n' + url : ''), E = encodeURIComponent;
+    const s = document.createElement('div'); s.className = 'shk-scrim';
+    const k = document.createElement('div'); k.className = 'shk'; k.setAttribute('role', 'dialog');
+    const h = document.createElement('h3'); h.textContent = '📤 ' + (o.title || T('مشاركة', 'Share'));
+    const p = document.createElement('p'); p.textContent = full;
+    const g = document.createElement('div'); g.className = 'shk-g';
+    B.forEach(([id, n, bg]) => {
+      if(id === 'more' && !navigator.share) return;
+      const b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = '<i style="background:' + bg + (id === 'sc' ? ';color:#16181d' : '') + '">' + I[id] + '</i>';
+      b.append(n);
+      b.onclick = () => {
+        if(id === 'wa') go('https://wa.me/?text=' + E(full));
+        else if(id === 'fb') go('https://www.facebook.com/sharer/sharer.php?u=' + E(url) + '&quote=' + E(text));
+        else if(id === 'x') go('https://x.com/intent/post?text=' + E(text) + '&url=' + E(url));
+        else if(id === 'sc') go('https://www.snapchat.com/scan?attachmentUrl=' + E(url));
+        else if(id === 'ig'){ copy(full).then(() => { toast(T('انسخ الرابط ✅ الصقه في الستوري أو الرسالة بإنستقرام', 'Link copied ✅ Paste it in your Instagram story or message')); setTimeout(() => go('https://www.instagram.com/'), 1200); }); }
+        else if(id === 'cp'){ copy(full).then(() => toast(T('انسخ الرابط ✅', 'Link copied ✅'))); }
+        else if(id === 'more'){ navigator.share({ title:o.title, text, url }).catch(() => {}); }
+        if(id !== 'ig') s.remove(); else setTimeout(() => s.remove(), 1200);
+      };
+      g.append(b);
+    });
+    const x = document.createElement('button'); x.className = 'shk-x'; x.type = 'button'; x.textContent = T('إغلاق', 'Close'); x.onclick = () => s.remove();
+    s.onclick = e => { if(e.target === s) s.remove(); };
+    k.append(h, p, g, x); s.append(k); document.body.append(s);
+  };
+})();
+</script>
+</body>
+</html>
