@@ -5,8 +5,8 @@
   "description": "أسطوانتي — غاز الطبخ: تطبيق آيفون وأندرويد (Capacitor)",
   "scripts": {
     "build": "rm -rf www && mkdir -p www && cp ../index.html ../privacy.html ../config.js ../manifest.json ../icon.svg ../icon-180.png www/",
-    "assets": "capacitor-assets generate --ios --iconBackgroundColor '#D9480F' --splashBackgroundColor '#FBF4EF' --splashBackgroundColorDark '#18110D'",
-    "assets:android": "capacitor-assets generate --android --iconBackgroundColor '#D9480F' --iconBackgroundColorDark '#D9480F' --splashBackgroundColor '#FBF4EF' --splashBackgroundColorDark '#18110D'"
+    "assets": "capacitor-assets generate --ios --iconBackgroundColor '#0a5ed6' --splashBackgroundColor '#FBF4EF' --splashBackgroundColorDark '#18110D'",
+    "assets:android": "capacitor-assets generate --android --iconBackgroundColor '#0a5ed6' --iconBackgroundColorDark '#0a5ed6' --splashBackgroundColor '#FBF4EF' --splashBackgroundColorDark '#18110D'"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",

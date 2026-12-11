@@ -62,8 +62,8 @@ workflows:
 
   ostwanati-android:
     name: أسطوانتي — أندرويد
-    max_build_duration: 45
-    instance_type: linux_x2
+    max_build_duration: 60
+    instance_type: mac_mini_m2
     working_directory: ios-app
     environment:
       android_signing:
@@ -80,17 +80,19 @@ workflows:
           [ -d android ] || npx cap add android
           npm run assets:android
           npx cap sync android
-      - name: الصلاحيات والإصدار والتوقيع
+      - name: التوقيع ورقم الإصدار والصلاحيات
         script: |
-          M=android/app/src/main/AndroidManifest.xml
-          grep -q ACCESS_FINE_LOCATION $M || sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />|' $M
-          G=android/app/build.gradle
-          sed -i "s/versionCode [0-9]*/versionCode $((BUILD_NUMBER + 1))/" $G
-          sed -i 's/versionName "[^"]*"/versionName "1.0"/' $G
-          cat >> $G <<'GRADLE'
-
-          android {
-              signingConfigs {
+          python3 - <<'PY'
+          import os, re
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          code = int(os.environ.get('BUILD_NUMBER', '1')) + 1
+          s = re.sub(r'versionCode \d+', 'versionCode %d' % code, s)
+          # اسم الحزمة في جوجل بلاي (حساب TechLights)
+          s = re.sub(r'applicationId "[^"]*"', 'applicationId "com.techlights.ostwanati"', s)
+          s = re.sub(r'versionName "[^"]*"', 'versionName "1.0"', s)
+          if 'signingConfigs' not in s:
+              s = s.replace('    buildTypes {', '''    signingConfigs {
                   release {
                       storeFile file(System.getenv("CM_KEYSTORE_PATH"))
                       storePassword System.getenv("CM_KEYSTORE_PASSWORD")
@@ -98,14 +100,60 @@ workflows:
                       keyPassword System.getenv("CM_KEY_PASSWORD")
                   }
               }
-              buildTypes { release { signingConfig signingConfigs.release } }
-          }
-          GRADLE
-      - name: بناء ملف AAB
+              buildTypes {''', 1)
+              s = re.sub(r'(buildTypes \{\s*release \{)', r'\1\n            signingConfig signingConfigs.release', s, count=1)
+          open(p, 'w').write(s)
+          assert 'signingConfig signingConfigs.release' in s, 'signing not applied'
+          v = 'android/variables.gradle'
+          t = open(v).read()
+          t = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 24', t)
+          t = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 36', t)
+          t = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 36', t)
+          open(v, 'w').write(t)
+          assert 'minSdkVersion = 24' in t and 'targetSdkVersion = 36' in t, 'sdk versions not applied'
+          gp = 'android/gradle.properties'
+          g = open(gp).read()
+          if 'suppressUnsupportedCompileSdk' not in g:
+              open(gp, 'a').write('\nandroid.suppressUnsupportedCompileSdk=36\n')
+          mp = 'android/app/src/main/AndroidManifest.xml'
+          m = open(mp).read()
+          add = ''
+          for perm in ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.POST_NOTIFICATIONS']:
+              if perm not in m:
+                  add += '    <uses-permission android:name="%s" />\n' % perm
+          m = m.replace('</manifest>', add + '</manifest>')
+          open(mp, 'w').write(m)
+          print('versionCode', code)
+          PY
+          grep -n "versionCode\|applicationId\|signingConfig" android/app/build.gradle
+          grep -n "uses-permission" android/app/src/main/AndroidManifest.xml
+      - name: بناء ملف AAB و APK
         script: |
           cd android
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease assembleRelease
     artifacts:
-      - ios-app/android/app/build/outputs/bundle/release/*.aab
-      - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/**/*.aab
+      - ios-app/android/app/build/outputs/**/*.aab
+      - android/app/build/outputs/**/*.apk
+      - ios-app/android/app/build/outputs/**/*.apk
+
+  ostwanati-keygen:
+    name: أسطوانتي — إنشاء مفتاح التوقيع (مرة وحدة)
+    max_build_duration: 10
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - ostwanati_keygen                # فيها المتغير KS_PASS (كلمة السر اللي تختارها أنت — Secret)
+      java: 21
+    scripts:
+      - name: إنشاء ملف المفتاح
+        script: |
+          if [ -z "$KS_PASS" ] || [ ${#KS_PASS} -lt 8 ]; then echo "❌ أضف المتغير KS_PASS (8 خانات أو أكثر) في مجموعة ostwanati_keygen"; exit 1; fi
+          keytool -genkeypair -v -keystore ostwanati-upload.jks -storetype PKCS12 -alias ostwanati \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KS_PASS" -keypass "$KS_PASS" \
+            -dname "CN=TechLights Oman, O=Modern Noor Majan, L=Muscat, C=OM"
+          keytool -list -keystore ostwanati-upload.jks -storepass "$KS_PASS" | grep -i "ostwanati"
+    artifacts:
+      - ostwanati-upload.jks
