@@ -67,7 +67,7 @@ workflows:
     working_directory: ios-app
     environment:
       android_signing:
-        - ostwanati_keystore                 # ملف المفتاح اللي ترفعه في Codemagic ← Code signing identities ← Android keystores
+        - ostwanati_keystores                # ملف المفتاح اللي ترفعه في Codemagic ← Code signing identities ← Android keystores
       node: 20
       java: 21
     scripts:
