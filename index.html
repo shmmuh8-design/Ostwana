@@ -405,7 +405,7 @@ html[dir="ltr"] .safe ul{padding:0 14px 12px 34px}
       <div class="sum" id="aSum"></div>
       <div class="vstack">
         <button class="btn" type="button" id="aEdit" data-en="✏️ Edit my details & prices">✏️ تعديل بياناتي وأسعاري</button>
-        <button class="btn ghost" type="button" id="aShowCode" data-en="🔑 Show login code">🔑 عرض رمز الدخول</button>
+        <button class="btn ghost" type="button" id="aShowCode" data-en="🔑 Code for a new phone">🔑 رمز الدخول (لو غيّرت جوالك)</button>
         <button class="linkb" type="button" id="aLogout" data-en="Log out on this device">تسجيل خروج من هالجهاز</button>
         <button class="linkb" type="button" id="aDelete" style="color:#c0392b" data-en="🗑️ Delete my account permanently">🗑️ حذف حسابي نهائيًا</button>
       </div>
@@ -805,7 +805,8 @@ $('regSend').onclick = async () => {
       const r = await rpc('gas_register', { ...args, p_phone:phone });
       ME = { phone, code:r.code }; store.set('ost-me', ME); store.set('ost-reg', null);
       ACCT = { name, phone }; refreshSellers();
-      $('myCode').textContent = r.code; $('vDone').querySelector('.stat').hidden = false; view('vDone');
+      // تسجيل وتفعيل مباشر بدون شاشة الرمز — الجوال يتذكّر الموزّع تلقائيًا، والرمز محفوظ في «حسابي» لو غيّر جواله
+      toast(L('✅ تم تسجيلك! صرت ظاهر للزبائن في ولاياتك', '✅ Registered! Customers in your wilayats can see you now')); loadAcct();
     }
   }catch(e){ toast(e.message); }
   $('regSend').disabled = false;
